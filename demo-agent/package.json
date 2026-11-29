@@ -14,5 +14,10 @@
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
-  "description": ""
+  "description": "",
+  "dependencies": {
+    "@ai-sdk/openai-compatible": "^3.0.96",
+    "ai": "^7.0.184",
+    "zod": "^4.6.7"
+  }
 }
