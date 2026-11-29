@@ -1,8 +1,9 @@
-import { generateText, stepCountIs } from "ai";
+import { generateText, stepCountIs, streamText } from "ai";
 import { model } from "./provider.js";
 import { tool } from "ai";
 import { z } from "zod";
-import { calculate } from "./calc.js";
+import { calculate } from "./tools/calc.js";
+import { readFile } from "./tools/files.js";
 
 // 기본 호출
 // const result = await generateText({
@@ -32,6 +33,17 @@ export const tools = {
         inputSchema: z.object({ expression: z.string().describe("계산할 수식") }),
         execute: async ({ expression }) => String(calculate(expression)),
     }),
+    current_time: tool({
+        description: "현재 시각을 ISO 문자열로 반환합니다.",
+        inputSchema: z.object({}),
+        execute: async () => new Date().toISOString(),
+    }),
+    read_file: tool({
+        description: "workspace 안의 파일을 읽습니다.",
+        inputSchema: z.object({ file: z.string().describe("읽을 파일의 상대 경로") }),
+        execute: async ({ file }) => readFile(file),
+    }),
+
 };
 
 
@@ -44,12 +56,40 @@ export async function runAgent(userInput: string, maxSteps = 6): Promise<string>
         stopWhen: stepCountIs(maxSteps),
         prompt: userInput,
     });
+
+    // result.steps -> 디버깅
+    // 로그 확인이 첫번째 
+    for (const [i, step] of result.steps.entries())
+        for (const call of step.toolCalls ?? [])
+            console.log(`  [step ${i + 1}] ${call.toolName}(${JSON.stringify(call.input)})`);
+
     return result.text;
 }
 
-const input = process.argv.slice(2).join(" ") || "17 곱하기 23은?";
-await runAgent(input).then((t) => console.log(t));
 
+const input = process.argv.slice(2).join(" ") || "17 곱하기 23은?";
+await runAgent(input).then((t) => console.log(t));  // runAgent로 변환해도 됨
+
+
+// generateText와 옵션이 비슷하다
+// 중요한 차이점 -> await가 없음 (stream 객체를 즉시 반환하기 때문에 promise X)
+// result.text가 아니라 result.textStream 활용 - textStream은 async iterable이라서 for await로 순회하면서 값을 받을 수 있다
+// delta : result.textStream 의 일부분 (조각 토큰 정도)
+export async function streamAgent(userInput: string): Promise<void> {
+    const result = streamText({
+        model,
+        temperature: 0,
+        system: SYSTEM_PROMPT,
+        tools,
+        stopWhen: stepCountIs(6),
+        prompt: userInput,
+    });
+    for await (const delta of result.textStream) process.stdout.write(delta);
+    process.stdout.write("\n");
+}
+
+// const input = process.argv.slice(2).join(" ") || "17 곱하기 23은?";
+// await streamAgent(input).then((t) => console.log(t));
 
 
 // // system prompt

@@ -130,11 +130,11 @@ export async function runHandAgent(userInput: string, maxSteps = 6): Promise<str
             } catch (error: unknown) {
                 result = `도구 오류: ${error instanceof Error ? error.message : String(error)}`;
             }
-            console.log(`  [step ${step + 1}] ${call.function.name}(${JSON.stringify(call.function.arguments)}) -> ${result}`);
+
+            console.log(`  [step ${step + 1}] ${call.function.name}(${JSON.stringify(call.function.arguments)}) -> ${result}`);  // log
             messages.push({ role: "tool", content: result, tool_name: call.function.name });
         }
     }
-
     return "최대 스텝에 도달했습니다.";
 }
 
