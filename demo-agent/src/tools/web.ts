@@ -1,5 +1,5 @@
 export async function fetchUrl(url: string): Promise<string> {
-    const res = await fetch(url);  // 내장 fetch -> api 호출
+    const res = await fetch(url, { signal: AbortSignal.timeout(10000) });  // 내장 fetch -> api 호출
     if (!res.ok) throw new Error(`요청 실패: ${res.status}`);
     const html = await res.text();
     const text = html

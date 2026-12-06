@@ -6,12 +6,25 @@ import { readFile, writeFile, listFiles, searchFiles } from "./files.js";
 import { fetchUrl } from "./web.js";
 import { recallTool, rememberTool } from "./memory.js";
 
+
+// 헬퍼 함수 작성 - 도구마다 try-catch 를 감쌀 수는 없음
+// wrap util 함수 활용
+const wrap = (fn: (a: any) => Promise<string> | string) => async (args: any): Promise<string> => {
+    try {
+        return await fn(args);
+    } catch (error: unknown) {
+        return `도구 오류: ${error instanceof Error ? error.message : String(error)}`;
+    }
+};
+
+
 // tools 리스트
 export const tools = {
     calculate: tool({
         description: "산술 수식을 계산합니다. 예: '17*23'",
         inputSchema: z.object({ expression: z.string().describe("계산할 수식") }),
-        execute: async ({ expression }) => String(calculate(expression)),
+        // execute: async ({ expression }) => String(calculate(expression)),
+        execute: wrap(async ({ expression }) => String(calculate(expression)))
     }),
     current_time: tool({
         description: "현재 시각을 ISO 문자열로 반환합니다.",
@@ -23,7 +36,8 @@ export const tools = {
         inputSchema: z.object({
             file: z.string().describe("읽을 파일의 상대 경로"),
         }),
-        execute: async ({ file }) => readFile(file),
+        // execute: async ({ file }) => readFile(file),
+        execute: wrap(async ({ file }) => readFile(file)),
     }),
     write_file: tool({
         description: "workspace 안에 파일을 만들거나 덮어씁니다.",

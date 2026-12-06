@@ -29,7 +29,9 @@ export async function runAgentTurn(
         stopWhen: stepCountIs(8),
         // messages: history,
         messages: trimHistory(history),
+        maxRetries: 2,  //모델 호출에 대한 재시도 (모델 api 호출이 일시적 오류 케이스에 대해서만 정해진 만큼 재시도)
     });
+
     for (const [i, step] of result.steps.entries())
         for (const call of step.toolCalls ?? [])
             console.log(`  [step ${i + 1}] ${call.toolName}(${JSON.stringify(call.input)})`);
