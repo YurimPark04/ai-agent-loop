@@ -1,7 +1,7 @@
 import { generateText, ModelMessage, stepCountIs, streamText } from "ai";
 import { model } from "./provider.js";
 import { tools } from "./tools/index.js";
-import { SYSTEM_PROMPT } from "./agent";
+import { setConfirm, SYSTEM_PROMPT } from "./agent";
 
 import * as readline from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
@@ -41,20 +41,40 @@ export async function runAgentTurn(
     };
 }
 
-
 const rl = readline.createInterface({ input, output });
+
+// confirm
+setConfirm(async (msg) => (await rl.question(`${msg} (y/N) `)).trim().toLowerCase() === "y");
 
 // 값 누적 -> 대화하는 것처럼 구성
 let history: ModelMessage[] = [];
 
-console.log("에이전트와 대화를 시작합니다. 종료하려면 Ctrl + C 를 누르세요.\n");
+console.log("에이전트와 대화를 시작합니다. 종료하려면 exit으로 종료하세요.\n");
 
 // 다음 turn 에도 이전 대화가 남아있음
-while (true) {
-    const userInput = await rl.question("나: ");
-    if (!userInput.trim()) continue;
-    history.push({ role: "user", content: userInput });
-    const turn = await runAgentTurn(history);
-    history = turn.history;
-    console.log(`에이전트: ${turn.text}\n`);
+try {
+    // while (true) {
+    //     const userInput = await rl.question("나: ");
+    //     if (!userInput.trim()) continue;
+    //     history.push({ role: "user", content: userInput });
+    //     const turn = await runAgentTurn(history);
+    //     history = turn.history;
+    //     console.log(`에이전트: ${turn.text}\n`);
+    // }
+    while (true) {
+        const userInput = (await rl.question("\n> ")).trim();
+        if (userInput === "exit" || userInput === "") break;
+        history.push({ role: "user", content: userInput });
+        const turn = await runAgentTurn(history);
+        history.length = 0;
+        history.push(...turn.history);
+        console.log(turn.text);
+    }
+
+} catch (error) {
+    // 입력 종료
+    console.error("에이전트와의 대화 중 오류가 발생했습니다:", error);
 }
+
+
+rl.close();
