@@ -24,43 +24,6 @@ import { stdin as input, stdout as output } from "node:process";
 export const SYSTEM_PROMPT =
     "당신은 도구를 쓸 수 있는 한국어 업무 助手입니다. 필요할 때만 도구를 호출하고, 충분한 정보를 얻으면 한국어로 간결하게 답하세요.";
 
-export async function runAgentTurn(
-    history: ModelMessage[]
-): Promise<{ text: string; history: ModelMessage[] }> {
-    const result = await generateText({
-        model,
-        temperature: 0,
-        system: SYSTEM_PROMPT,
-        tools,
-        stopWhen: stepCountIs(8),
-        messages: history,
-    });
-    for (const [i, step] of result.steps.entries())
-        for (const call of step.toolCalls ?? [])
-            console.log(`  [step ${i + 1}] ${call.toolName}(${JSON.stringify(call.input)})`);
-    return {
-        text: result.text,
-        history: [...history, ...result.response.messages],
-    };
-}
-
-
-const rl = readline.createInterface({ input, output });
-
-let history: ModelMessage[] = [];
-
-console.log("에이전트와 대화를 시작합니다. 종료하려면 Ctrl + C 를 누르세요.\n");
-
-// 다음 turn 에도 이전 대화가 남아있음
-while (true) {
-    const userInput = await rl.question("나: ");
-    if (!userInput.trim()) continue;
-    history.push({ role: "user", content: userInput });
-    const turn = await runAgentTurn(history);
-    history = turn.history;
-    console.log(`에이전트: ${turn.text}\n`);
-}
-
 
 // //단기기억
 // export async function runAgent(

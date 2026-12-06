@@ -6,6 +6,17 @@ import { SYSTEM_PROMPT } from "./agent";
 import * as readline from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
 
+
+const MAX_HISTORY = 20;
+
+// 고정값으로 history를 자르는 이유는, 모델이 너무 많은 context를 처리하지 못하기 때문
+function trimHistory(history: ModelMessage[]): ModelMessage[] {
+    return history.length <= MAX_HISTORY
+        ? history
+        : history.slice(history.length - MAX_HISTORY);
+}
+
+
 // 단기기억
 export async function runAgentTurn(
     history: ModelMessage[]
@@ -16,7 +27,8 @@ export async function runAgentTurn(
         system: SYSTEM_PROMPT,
         tools,
         stopWhen: stepCountIs(8),
-        messages: history,
+        // messages: history,
+        messages: trimHistory(history),
     });
     for (const [i, step] of result.steps.entries())
         for (const call of step.toolCalls ?? [])
