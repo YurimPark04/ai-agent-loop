@@ -41,6 +41,38 @@ export async function runAgentTurn(
     };
 }
 
+
+// streaming 기능 활용 
+// generateText 는 결과를 한 번에 반환하지만, streamText 는 결과를 스트리밍으로 반환
+export async function streamAgent(
+    history: ModelMessage[]
+): Promise<{ text: string; history: ModelMessage[] }> {
+    const result = streamText({
+        model,
+        temperature: 0,
+        system: SYSTEM_PROMPT,
+        tools,
+        stopWhen: stepCountIs(8),
+        messages: trimHistory(history),
+        maxRetries: 2,
+    });
+
+    for await (const part of result.fullStream) {
+        if (part.type === "text-delta") {
+            process.stdout.write(part.text);
+        } else if (part.type === "tool-call") {
+            console.log(`  ${part.toolName}(${JSON.stringify(part.input)})`);
+        }
+    }
+    process.stdout.write("\n");
+
+    return {
+        text: await result.text,
+        history: [...history, ...(await result.response).messages],
+    };
+}
+
+
 const rl = readline.createInterface({ input, output });
 
 // confirm
@@ -65,7 +97,7 @@ try {
         const userInput = (await rl.question("\n> ")).trim();
         if (userInput === "exit" || userInput === "") break;
         history.push({ role: "user", content: userInput });
-        const turn = await runAgentTurn(history);
+        const turn = await streamAgent(history);   //runAgentTurn(history); 으로 변경 가능
         history.length = 0;
         history.push(...turn.history);
         console.log(turn.text);
