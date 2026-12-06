@@ -39,13 +39,23 @@ export const tools = {
         // execute: async ({ file }) => readFile(file),
         execute: wrap(async ({ file }) => readFile(file)),
     }),
+    // write_file: tool({
+    //     description: "workspace 안에 파일을 만들거나 덮어씁니다.",
+    //     inputSchema: z.object({
+    //         file: z.string().describe("쓸 파일의 상대 경로"),
+    //         content: z.string().describe("파일에 넣을 내용"),
+    //     }),
+    //     execute: async ({ file, content }) => writeFile(file, content),
+    // }),
+
     write_file: tool({
         description: "workspace 안에 파일을 만들거나 덮어씁니다.",
-        inputSchema: z.object({
-            file: z.string().describe("쓸 파일의 상대 경로"),
-            content: z.string().describe("파일에 넣을 내용"),
+        inputSchema: z.object({ file: z.string(), content: z.string() }),
+        execute: wrap(async ({ file, content }) => {
+            if (!(await confirmFn(`'${file}'에 ${content.length}자를 씁니다. 진행할까요?`)))
+                return "사용자가 쓰기를 취소했습니다.";
+            return writeFile(file, content);
         }),
-        execute: async ({ file, content }) => writeFile(file, content),
     }),
     list_files: tool({
         description: "workspace의 파일 목록을 봅니다.",

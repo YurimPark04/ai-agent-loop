@@ -21,6 +21,15 @@ import { stdin as input, stdout as output } from "node:process";
 //     execute: async ({ expression }) => String(calculate(expression)),
 // });
 
+
+// agent 에 승인을 담당할 함수를 짜둠
+// confirmFn -> true/false 를 반환하는 함수
+// setConfirm -> 실제 사람에게 묻는 함수 confirmFn 을 설정하는 함수
+export let confirmFn: (msg: string) => Promise<boolean> = async () => true; // 기본은 허용(비대화 실행용)
+export function setConfirm(fn: (msg: string) => Promise<boolean>): void {
+    confirmFn = fn;
+}
+
 export const SYSTEM_PROMPT =
     // "당신은 도구를 쓸 수 있는 한국어 업무 助手입니다. 필요할 때만 도구를 호출하고, 충분한 정보를 얻으면 한국어로 간결하게 답하세요.";
     "당신은 도구를 쓸 수 있는 한국어 업무 助手입니다. 파일을 읽고 쓰고, 웹을 가져오고, 계산하고, 사용자에 관한 사실을 기억할 수 있습니다. 필요할 때만 도구를 호출하고, 충분한 정보를 얻으면 한국어로 간결하게 답하세요. 사용자가 새 선호 사실을 알려준다면, remember로 저장하세요.";
