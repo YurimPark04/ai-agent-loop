@@ -4,6 +4,7 @@ import { z } from "zod";
 import { calculate } from "./calc.js";
 import { readFile, writeFile, listFiles, searchFiles } from "./files.js";
 import { fetchUrl } from "./web.js";
+import { recallTool, rememberTool } from "./memory.js";
 
 // tools 리스트
 export const tools = {
@@ -52,5 +53,8 @@ export const tools = {
         inputSchema: z.object({ url: z.string().url().describe("가져올 웹 페이지 URL") }),
         execute: async ({ url }) => fetchUrl(url),
     }),
+
+    remember: rememberTool,
+    recall: recallTool,
 };
 
