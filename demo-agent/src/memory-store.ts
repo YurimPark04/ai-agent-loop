@@ -28,7 +28,7 @@ export async function recall(query: string): Promise<string> {
         terms.some((t) => f.text.toLowerCase().includes(t))
     );
 
-    // console.log(terms, facts)
+    console.log(terms, facts)  // 디버깅용 로그 - 키워드 매칭
 
     return matched.length === 0
         ? "관련된 기억이 없습니다."
