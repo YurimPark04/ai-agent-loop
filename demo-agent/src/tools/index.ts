@@ -5,6 +5,7 @@ import { calculate } from "./calc.js";
 import { readFile, writeFile, listFiles, searchFiles } from "./files.js";
 import { fetchUrl } from "./web.js";
 import { recallTool, rememberTool } from "./memory.js";
+import { confirmFn } from "../agent.js";
 
 
 // 헬퍼 함수 작성 - 도구마다 try-catch 를 감쌀 수는 없음
@@ -48,6 +49,8 @@ export const tools = {
     //     execute: async ({ file, content }) => writeFile(file, content),
     // }),
 
+    // 쓰기 전에 confirmFn 을 통해 사용자에게 확인을 받도록 수정
+    // 이 결과도 결국 모델에게 전달 -> 취소/승인 -> 그에 맞는 답을 할 것
     write_file: tool({
         description: "workspace 안에 파일을 만들거나 덮어씁니다.",
         inputSchema: z.object({ file: z.string(), content: z.string() }),
