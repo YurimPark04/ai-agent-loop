@@ -1,6 +1,7 @@
-import { tool } from "ai";
+import { generateText, tool } from "ai";
 import { z } from "zod";
 import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
+import { kimiModel } from "./provider";
 
 // 도구가 아니라 kimi 모델 습득에 초점 - 데모 자체를 줄이기 위해서 Function 으로 축약 대체
 // 실전이라면 앞서 만든 calc.ts/calculate 함수를 가지고 오면 됨
@@ -46,6 +47,24 @@ export const tools = {
             const words = query.split(/\s+/).filter(Boolean);
             const hits = mem.filter((f) => words.some((w) => f.includes(w)));
             return (hits.length ? hits : mem).join("\n") || "기억된 내용이 없습니다.";
+        },
+    }),
+    analyze_image: tool({
+        description: "이미지 파일을 보고 무엇이 있는지·무엇이 잘못됐는지 설명한다.",
+        inputSchema: z.object({ file: z.string(), question: z.string() }),
+        execute: async ({ file, question }) => {
+            const b64 = readFileSync(`workspace/${file}`).toString("base64");  // 이미지 파일을 base64로 읽어오기
+            const { text } = await generateText({
+                model: kimiModel,
+                temperature: 1,
+                messages: [{
+                    role: "user", content: [
+                        { type: "file", data: `data:image/png;base64,${b64}`, mediaType: "image/png" },  // 이미지 파일을 base64로 파일 첨부
+                        { type: "text", text: question },
+                    ]
+                }],
+            });
+            return text;
         },
     }),
 };
